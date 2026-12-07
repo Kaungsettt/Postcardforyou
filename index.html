@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive Love Postcard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-paper: #fff8fa;
+      --grid-line: rgba(244, 143, 177, 0.22);
+      --card-bg: rgba(255, 255, 255, 0.92);
+      --pink-main: #ff5c8d;
+      --pink-dark: #e03e70;
+      --pink-soft: #ffe3ec;
+      --text-main: #3b232d;
+      --text-muted: #7a5262;
+      --shadow: 0 14px 35px rgba(224, 62, 112, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Noto Sans Myanmar', sans-serif;
+      min-height: 100vh;
+      background-color: var(--bg-paper);
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Floating hearts background */
+    .floating-hearts {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .heart-particle {
+      position: absolute;
+      bottom: -30px;
+      font-size: 18px;
+      opacity: 0.35;
+      animation: floatUp linear infinite;
+    }
+
+    @keyframes floatUp {
+      0% {
+        transform: translateY(0) rotate(0deg) scale(0.9);
+        opacity: 0;
+      }
+      15% {
+        opacity: 0.4;
+      }
+      85% {
+        opacity: 0.35;
+      }
+      100% {
+        transform: translateY(-110vh) rotate(25deg) scale(1.15);
+        opacity: 0;
+      }
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 420px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Stage 1-3 Question Card */
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(8px);
+      border: 2px solid #ffc2d4;
+      border-radius: 26px;
+      padding: 28px 22px 32px;
+      box-shadow: var(--shadow);
+      text-align: center;
+      position: relative;
+      transition: transform 0.3s ease, opacity 0.3s ease;
+    }
+
+    .sticker-box {
+      width: 155px;
+      height: 155px;
+      margin: 0 auto 18px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, #fff0f5, #ffe1eb);
+      border: 2px dashed #ff9ebb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(255, 92, 141, 0.12);
+      animation: gentleBounce 2.4s ease-in-out infinite;
+    }
+
+    .sticker-emoji {
+      font-size: 76px;
+      line-height: 1;
+      user-select: none;
+    }
+
+    @keyframes gentleBounce {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .question-text {
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.65;
+      color: var(--text-main);
+      margin-bottom: 24px;
+      min-height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-group {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      min-height: 90px;
+      position: relative;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: 'Noto Sans Myanmar', sans-serif;
+      border: none;
+      cursor: pointer;
+      font-weight: 700;
+      border-radius: 999px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    #yesBtn {
+      background: linear-gradient(135deg, #ff6b9a, var(--pink-dark));
+      color: #fff;
+      padding: 12px 28px;
+      font-size: 16px;
+      box-shadow: 0 6px 18px rgba(224, 62, 112, 0.32);
+      z-index: 2;
+    }
+
+    #yesBtn:hover {
+      transform: scale(calc(var(--yes-scale, 1) * 1.05));
+    }
+
+    #noBtn {
+      background: #f3e5ea;
+      color: #7c5866;
+      padding: 12px 24px;
+      font-size: 15px;
+      box-shadow: 0 4px 12px rgba(124, 88, 102, 0.14);
+      z-index: 3;
+    }
+
+    .tease-toast {
+      margin-top: 14px;
+      min-height: 24px;
+      font-size: 13.5px;
+      color: var(--pink-dark);
+      font-weight: 600;
+    }
+
+    /* Floating mini No popups when dodging */
+    .mini-no-bubble {
+      position: fixed;
+      background: #ff4d84;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      box-shadow: 0 6px 16px rgba(255, 77, 132, 0.3);
+      z-index: 50;
+      pointer-events: none;
+      animation: popFade 1.25s ease forwards;
+    }
+
+    @keyframes popFade {
+      0% { opacity: 0; transform: translateY(6px) scale(0.85); }
+      20% { opacity: 1; transform: translateY(0) scale(1); }
+      80% { opacity: 1; transform: translateY(-10px) scale(1); }
+      100% { opacity: 0; transform: translateY(-18px) scale(0.9); }
+    }
+
+    /* Envelope Stage */
+    .envelope-stage {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 30px 10px;
+      animation: fadeIn 0.5s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .envelope-wrapper {
+      position: relative;
+      width: 250px;
+      height: 165px;
+      cursor: pointer;
+      margin-bottom: 22px;
+      animation: gentleBounce 2.2s ease-in-out infinite;
+    }
+
+    .envelope-body {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(160deg, #ff9ebb, #ff6b9a);
+      border-radius: 14px;
+      box-shadow: 0 16px 32px rgba(224, 62, 112, 0.25);
+      overflow: hidden;
+      border: 2px solid #ff85ac;
+    }
+
+    .envelope-flap {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 95px;
+      background: linear-gradient(180deg, #ffb3ca, #ff85ac);
+      clip-path: polygon(0 0, 100% 0, 50% 100%);
+      transform-origin: top center;
+      transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 3;
+    }
+
+    .envelope-wrapper.open .envelope-flap {
+      transform: rotateX(180deg);
+    }
+
+    .envelope-seal {
+      position: absolute;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: #fff;
+      color: var(--pink-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+      z-index: 4;
+      transition: opacity 0.3s ease;
+    }
+
+    .envelope-wrapper.open .envelope-seal {
+      opacity: 0;
+    }
+
+    .envelope-badge {
+      display: inline-block;
+      background: #fff;
+      border: 1.5px solid #ffb3ca;
+      color: var(--pink-dark);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 6px 16px rgba(255, 107, 154, 0.15);
+    }
+
+    /* Postcard Letter Stage */
+    .letter-stage {
+      display: none;
+      animation: fadeIn 0.6s ease;
+    }
+
+    .postcard-sheet {
+      background: #fffdfd;
+      border: 2px solid #ffc2d4;
+      border-radius: 22px;
+      padding: 26px 22px 24px;
+      box-shadow: var(--shadow);
+      position: relative;
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 31px,
+        rgba(244, 143, 177, 0.2) 31px,
+        rgba(244, 143, 177, 0.2) 32px
+      );
+    }
+
+    .paperclip {
+      position: absolute;
+      top: -12px;
+      right: 22px;
+      font-size: 28px;
+      transform: rotate(18deg);
+      filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.12));
+    }
+
+    .letter-header {
+      text-align: center;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--pink-dark);
+      background: #fff0f5;
+      border: 1.5px solid #ffc2d4;
+      border-radius: 14px;
+      padding: 8px 14px;
+      margin-bottom: 18px;
+    }
+
+    .letter-body {
+      font-size: 15.5px;
+      line-height: 2; /* Matches 32px line spacing nicely */
+      color: var(--text-main);
+      white-space: pre-line;
+      margin-bottom: 18px;
+    }
+
+    .letter-sign {
+      text-align: right;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--pink-dark);
+      margin-top: 8px;
+    }
+
+    .replay-wrap {
+      margin-top: 18px;
+      text-align: center;
+    }
+
+    .replay-btn {
+      background: #fff;
+      color: var(--pink-dark);
+      border: 1.5px solid #ff9ebb;
+      padding: 9px 20px;
+      font-size: 13.5px;
+      box-shadow: 0 4px 12px rgba(255, 107, 154, 0.12);
+    }
+
+    .replay-btn:hover {
+      background: #fff0f5;
+    }
+  </style>
+</head>
+<body>
+  <div class="floating-hearts" id="floatingHearts"></div>
+
+  <main class="app-container">
+    <!-- Question Card -->
+    <section class="card" id="questionCard">
+      <div class="sticker-box">
+        <span class="sticker-emoji" id="stickerEmoji">🧸🌹</span>
+      </div>
+      <div class="question-text" id="questionText">
+        ပြန်ချစ်ပါတော့နော် မမ... 💕
+      </div>
+      <div class="btn-group" id="btnGroup">
+        <button id="yesBtn" type="button">Yes</button>
+        <button id="noBtn" type="button">No</button>
+      </div>
+      <div class="tease-toast" id="teaseToast"></div>
+    </section>
+
+    <!-- Envelope Stage -->
+    <section class="envelope-stage" id="envelopeStage">
+      <div class="envelope-wrapper" id="envelopeWrapper" title="စာအိတ်ကို နှိပ်ပါ">
+        <div class="envelope-flap"></div>
+        <div class="envelope-body"></div>
+        <div class="envelope-seal">💌</div>
+      </div>
+      <div class="envelope-badge">✨ ePostcard For You ✨</div>
+    </section>
+
+    <!-- Postcard Letter Stage -->
+    <section class="letter-stage" id="letterStage">
+      <article class="postcard-sheet">
+        <div class="paperclip">📎</div>
+        <div class="letter-header" id="letterTitle">💌 ချစ်ရပါသော...ကောင်မလေးရေ 💌</div>
+        <div class="letter-body" id="letterBody">မင်းနဲ့တွေ့ခဲ့ရတဲ့အချိန်လေးကစပြီး ကိုယ့်ရဲ့နေ့ရက်တိုင်းဟာ ပိုပြီးလှပလာခဲ့ပါတယ်။
+
+မင်းရဲ့ အပြုံးလေးတွေ၊ ဂရုစိုက်မှုလေးတွေကို အမြဲတမ်း တန်ဖိုးထားပါတယ်။
+
+အမြဲတမ်းပျော်ရွှင်ပြီး ကျန်းမာပါစေလို့လည်း ဆုတောင်းပေးနေပါတယ်နော်။
+
+ပြန်ချစ်ပေးတဲ့အတွက် အရမ်းကျေးဇူးတင်ပါတယ်... ❤️✨</div>
+        <div class="letter-sign" id="letterSign">love you Soulmate... ❤️</div>
+      </article>
+      <div class="replay-wrap">
+        <button class="replay-btn" id="replayBtn" type="button">🔄 ပြန်ကြည့်မယ်</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // မေးခွန်းအဆင့်များ (စိတ်ကြိုက် ပြင်ရေးနိုင်သည်)
+    const STEPS = [
+      {
+        emoji: "🧸🌹",
+        question: "ပြန်ချစ်ပါတော့နော် crushလေးရေ... 💕",
+        yesScale: 1.15,
+        teases: [
+          "No ကို မနှိပ်ပါနဲ့ဦးလား 🥺",
+          "Yes ခလုတ်လေးက ပိုလှတယ်နော် 💕",
+          "ထပ်ကြိုးစားကြည့်ပါဦး crushလေးရေ 🥰"
+        ]
+      },
+      {
+        emoji: "🐼🐻‍❄️",
+        question: "တကယ်ပြန်ချစ်တာလား... 🥺",
+        yesScale: 1.38,
+        teases: [
+          "တကယ်လို့ No နှိပ်ရင် စိတ်မကောင်းဖြစ်မယ်နော် 💔",
+          "ဟိုဘက်ပြေးသွားပြီ 😜",
+          "Yes ကိုသာ နှိပ်လိုက်ပါတော့ 💖"
+        ]
+      },
+      {
+        emoji: "🐻💖",
+        question: "ဒါဆိုရင် ဖိတ်စာသွားရိုက်လိုက်တော့မယ် နော် 💖",
+        yesScale: 1.65,
+        teases: [
+          "နောက်ဆုံးအခွင့်အရေးနော် 😉",
+          "Yes ခလုတ်ကြီးလာပြီ ကြည့်ပါဦး 😂",
+          "စာအိတ်လေး စောင့်နေပြီနော် 💌"
+        ]
+      }
+    ];
+
+    let currentStep = 0;
+    let noDodgeCount = 0;
+
+    const questionCard = document.getElementById("questionCard");
+    const stickerEmoji = document.getElementById("stickerEmoji");
+    const questionText = document.getElementById("questionText");
+    const yesBtn = document.getElementById("yesBtn");
+    const noBtn = document.getElementById("noBtn");
+    const teaseToast = document.getElementById("teaseToast");
+    const envelopeStage = document.getElementById("envelopeStage");
+    const envelopeWrapper = document.getElementById("envelopeWrapper");
+    const letterStage = document.getElementById("letterStage");
+    const replayBtn = document.getElementById("replayBtn");
+
+    function renderStep() {
+      const step = STEPS[currentStep];
+      stickerEmoji.textContent = step.emoji;
+      questionText.textContent = step.question;
+      teaseToast.textContent = "";
+
+      // Reset No button position into flow at start of each step
+      noBtn.style.position = "relative";
+      noBtn.style.left = "0px";
+      noBtn.style.top = "0px";
+
+      const scale = step.yesScale;
+      yesBtn.style.setProperty("--yes-scale", scale);
+      yesBtn.style.transform = `scale(${scale})`;
+    }
+
+    function spawnMiniBubble(x, y, label = "No 😜") {
+      const bubble = document.createElement("div");
+      bubble.className = "mini-no-bubble";
+      bubble.textContent = label;
+      bubble.style.left = `${Math.min(window.innerWidth - 90, Math.max(12, x))}px`;
+      bubble.style.top = `${Math.min(window.innerHeight - 50, Math.max(12, y))}px`;
+      document.body.appendChild(bubble);
+      setTimeout(() => bubble.remove(), 1250);
+    }
+
+    function dodgeNoButton() {
+      noDodgeCount++;
+      const step = STEPS[currentStep];
+      const msg = step.teases[(noDodgeCount - 1) % step.teases.length];
+      teaseToast.textContent = msg;
+
+      // Make Yes slightly bigger on each dodge
+      const currentScale = parseFloat(yesBtn.style.getPropertyValue("--yes-scale") || 1) + 0.06;
+      yesBtn.style.setProperty("--yes-scale", currentScale.toFixed(2));
+      yesBtn.style.transform = `scale(${currentScale.toFixed(2)})`;
+
+      // Move No button randomly inside card/viewport safely
+      const cardRect = questionCard.getBoundingClientRect();
+      const maxX = Math.max(40, cardRect.width - 110);
+      const maxY = Math.max(40, cardRect.height - 90);
+      const randX = Math.floor(Math.random() * maxX) - maxX / 2;
+      const randY = Math.floor(Math.random() * maxY) - maxY / 3;
+
+      noBtn.style.position = "relative";
+      noBtn.style.left = `${randX}px`;
+      noBtn.style.top = `${randY}px`;
+
+      spawnMiniBubble(
+        cardRect.left + cardRect.width / 2 + randX,
+        cardRect.top + cardRect.height / 2 + randY,
+        noDodgeCount % 2 === 0 ? "မရပါဘူး 😝" : "No 💕"
+      );
+    }
+
+    // Hover & click dodge for No button
+    noBtn.addEventListener("mouseenter", dodgeNoButton);
+    noBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      dodgeNoButton();
+    });
+
+    // Yes button advances steps -> Envelope
+    yesBtn.addEventListener("click", () => {
+      currentStep++;
+      if (currentStep < STEPS.length) {
+        renderStep();
+      } else {
+        questionCard.style.display = "none";
+        envelopeStage.style.display = "flex";
+      }
+    });
+
+    // Envelope click opens the postcard letter
+    envelopeWrapper.addEventListener("click", () => {
+      if (envelopeWrapper.classList.contains("open")) return;
+      envelopeWrapper.classList.add("open");
+      setTimeout(() => {
+        envelopeStage.style.display = "none";
+        letterStage.style.display = "block";
+      }, 650);
+    });
+
+    // Replay from beginning
+    replayBtn.addEventListener("click", () => {
+      currentStep = 0;
+      noDodgeCount = 0;
+      envelopeWrapper.classList.remove("open");
+      letterStage.style.display = "none";
+      envelopeStage.style.display = "none";
+      questionCard.style.display = "block";
+      renderStep();
+    });
+
+    // Ambient floating hearts
+    function createFloatingHearts() {
+      const container = document.getElementById("floatingHearts");
+      const symbols = ["💕", "💖", "🌸", "✨", "💗"];
+      for (let i = 0; i < 14; i++) {
+        const span = document.createElement("span");
+        span.className = "heart-particle";
+        span.textContent = symbols[i % symbols.length];
+        span.style.left = `${Math.random() * 100}%`;
+        span.style.animationDuration = `${7 + Math.random() * 7}s`;
+        span.style.animationDelay = `${Math.random() * 6}s`;
+        span.style.fontSize = `${14 + Math.random() * 12}px`;
+        container.appendChild(span);
+      }
+    }
+
+    createFloatingHearts();
+    renderStep();
+  </script>
+</body>
+</html>
